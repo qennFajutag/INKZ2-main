@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inkzomia Connect - Your Journey to Perfect Ink</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0a0a;
+            color: #e5e5e5;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 50%, #1a1a1a 100%);
+        }
+        .gradient-text {
+            background: linear-gradient(to right, #d4af37, #f4e4c1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hover-scale {
+            transition: transform 0.3s ease;
+        }       
+        .hover-scale:hover {
+            transform: scale(1.02);
+        }
+        .gallery-item {
+            position: relative;
+            padding-bottom: 100%;
+            overflow: hidden;
+        }
+        .gallery-content {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body class="bg-black">
+    <!-- Navigation -->
+    <nav class="bg-neutral-900 border-b border-neutral-800 sticky top-0 z-50">
+        <div class="w-full px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="landing-dark.html" class="flex items-center space-x-2">
+                    <div class="w-10 h-10 bg-neutral-800 border border-yellow-600 flex items-center justify-center">
+                        <span class="text-yellow-600 font-bold text-xl">I</span>
+                    </div>
+                    <span class="text-xl font-bold text-gray-100">INKZOMIA CONNECT</span>
+                </a>
+
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="landing-dark.html" class="text-gray-300 hover:text-yellow-600 transition font-medium">HOME</a>
+                    <a href="#" class="text-gray-300 hover:text-yellow-600 transition font-medium">ARTISTS</a>
+                    <a href="login-dark.html" class="text-gray-300 hover:text-yellow-600 transition font-medium">LOGIN</a>
+                    <a href="signup-dark.html" class="bg-yellow-600 text-black px-6 py-2 font-bold hover:bg-yellow-500 transition">
+                        GET STARTED
+                    </a>
+                </div>
+
+                <button onclick="toggleMobileMenu()" class="md:hidden p-2 hover:bg-neutral-800">
+                    <svg class="w-6 h-6 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobileMenu" class="hidden md:hidden border-t border-neutral-800 bg-neutral-900">
+            <div class="px-4 py-4 space-y-3">
+                <a href="landing-dark.html" class="block text-gray-300 hover:text-yellow-600 transition py-2">HOME</a>
+                <a href="#" class="block text-gray-300 hover:text-yellow-600 transition py-2">ARTISTS</a>
+                <a href="login-dark.html" class="block text-gray-300 hover:text-yellow-600 transition py-2">LOGIN</a>
+                <a href="signup-dark.html" class="block w-full bg-yellow-600 text-black px-6 py-2 font-bold hover:bg-yellow-500 transition text-center">
+                    GET STARTED
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="gradient-bg text-white relative overflow-hidden">
+        <div class="absolute inset-0 bg-black opacity-40"></div>
+        <div class="absolute inset-0" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(212, 175, 55, 0.03) 2px, rgba(212, 175, 55, 0.03) 4px);"></div>
+        
+        <div class="relative w-full px-4 sm:px-6 lg:px-8 py-24 md:py-32">
+            <div class="text-center max-w-5xl mx-auto">
+                <h1 class="text-4xl md:text-6xl font-bold mb-6 leading-tight text-gray-100">
+                    YOUR JOURNEY TO<br>
+                    <span class="gradient-text">PERFECT INK STARTS HERE</span>
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-300 mb-8 max-w-3xl mx-auto">
+                    Book appointments, preview designs on your skin, and connect with professional tattoo artists at Inkzomia Studio.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="signup-dark.html" class="bg-yellow-600 text-black px-8 py-4 font-bold text-lg hover:bg-yellow-500 hover-scale transition inline-block">
+                        GET STARTED FREE
+                    </a>
+                    <a href="#" class="bg-transparent border-2 border-yellow-600 text-yellow-600 px-8 py-4 font-bold text-lg hover:bg-yellow-600 hover:text-black transition inline-block">
+                        BROWSE ARTISTS
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="py-20 bg-neutral-900">
+        <div class="w-full px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-100 mb-4">
+                    WHY CHOOSE INKZOMIA CONNECT?
+                </h2>
+                <p class="text-xl text-gray-400 max-w-2xl mx-auto">
+                    Experience the future of tattoo booking with our innovative platform.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+                <div class="bg-black border border-neutral-800 p-8 hover:border-yellow-600 transition">
+                    <div class="text-yellow-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">EASY BOOKING</h3>
+                    <p class="text-gray-400">Schedule appointments online with your preferred artist in just a few clicks.</p>
+                </div>
+
+                <div class="bg-black border border-neutral-800 p-8 hover:border-yellow-600 transition">
+                    <div class="text-yellow-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">TATTOO PREVIEW</h3>
+                    <p class="text-gray-400">Visualize how your tattoo will look on your skin before committing.</p>
+                </div>
+
+                <div class="bg-black border border-neutral-800 p-8 hover:border-yellow-600 transition">
+                    <div class="text-yellow-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">CUSTOM QUOTES</h3>
+                    <p class="text-gray-400">Get personalized pricing based on your unique design requirements.</p>
+                </div>
+
+                <div class="bg-black border border-neutral-800 p-8 hover:border-yellow-600 transition">
+                    <div class="text-yellow-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">SECURE PAYMENTS</h3>
+                    <p class="text-gray-400">Pay deposits safely through GCash or Dragonpay integration.</p>
+                </div>
+
+                <div class="bg-black border border-neutral-800 p-8 hover:border-yellow-600 transition">
+                    <div class="text-yellow-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">SMS REMINDERS</h3>
+                    <p class="text-gray-400">Never miss an appointment with automated 24-hour reminders.</p>
+                </div>
+
+                <div class="bg-black border border-neutral-800 p-8 hover:border-yellow-600 transition">
+                    <div class="text-yellow-600 mb-4">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">EXPERT ARTISTS</h3>
+                    <p class="text-gray-400">Work with talented professionals specializing in various tattoo styles.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Gallery Section -->
+    <section class="py-20 bg-black">
+        <div class="w-full px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-100 mb-4">
+                    FEATURED WORK
+                </h2>
+                <p class="text-xl text-gray-400 max-w-2xl mx-auto">
+                    Explore stunning tattoo designs created by our talented artists.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 max-w-7xl mx-auto">
+                <div class="gallery-item group cursor-pointer border border-neutral-800 hover:border-yellow-600 transition">
+                    <div class="gallery-content bg-gradient-to-br from-neutral-800 to-neutral-900">
+                        <div class="text-center text-gray-500 p-4">
+                            <svg class="w-12 h-12 mx-auto opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-item group cursor-pointer border border-neutral-800 hover:border-yellow-600 transition">
+                    <div class="gallery-content bg-gradient-to-br from-neutral-900 to-neutral-800">
+                        <div class="text-center text-gray-500 p-4">
+                            <svg class="w-12 h-12 mx-auto opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-item group cursor-pointer border border-neutral-800 hover:border-yellow-600 transition">
+                    <div class="gallery-content bg-gradient-to-br from-neutral-800 to-black">
+                        <div class="text-center text-gray-500 p-4">
+                            <svg class="w-12 h-12 mx-auto opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-item group cursor-pointer border border-neutral-800 hover:border-yellow-600 transition">
+                    <div class="gallery-content bg-gradient-to-br from-black to-neutral-800">
+                        <div class="text-center text-gray-500 p-4">
+                            <svg class="w-12 h-12 mx-auto opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-item group cursor-pointer border border-neutral-800 hover:border-yellow-600 transition">
+                    <div class="gallery-content bg-gradient-to-br from-neutral-900 to-black">
+                        <div class="text-center text-gray-500 p-4">
+                            <svg class="w-12 h-12 mx-auto opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="gallery-item group cursor-pointer border border-neutral-800 hover:border-yellow-600 transition">
+                    <div class="gallery-content bg-gradient-to-br from-neutral-800 to-neutral-900">
+                        <div class="text-center text-gray-500 p-4">
+                            <svg class="w-12 h-12 mx-auto opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-12">
+                <a href="#" class="bg-yellow-600 text-black px-8 py-3 font-bold hover:bg-yellow-500 transition inline-block">
+                    VIEW ALL ARTISTS
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="py-20 bg-neutral-900">
+        <div class="w-full px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-100 mb-4">
+                    HOW IT WORKS
+                </h2>
+                <p class="text-xl text-gray-400 max-w-2xl mx-auto">
+                    Getting your dream tattoo is easier than ever.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-6xl mx-auto">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-yellow-600 text-black font-bold text-2xl flex items-center justify-center mx-auto mb-4">
+                        01
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">CREATE ACCOUNT</h3>
+                    <p class="text-gray-400">Sign up for free and set up your profile</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-yellow-600 text-black font-bold text-2xl flex items-center justify-center mx-auto mb-4">
+                        02
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">SUBMIT INQUIRY</h3>
+                    <p class="text-gray-400">Share your design idea and preferences</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-yellow-600 text-black font-bold text-2xl flex items-center justify-center mx-auto mb-4">
+                        03
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">GET QUOTE</h3>
+                    <p class="text-gray-400">Receive a custom quote from our team</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-yellow-600 text-black font-bold text-2xl flex items-center justify-center mx-auto mb-4">
+                        04
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-100 mb-2">BOOK & PAY</h3>
+                    <p class="text-gray-400">Accept the quote and pay your deposit</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-20 bg-black border-t border-yellow-600">
+        <div class="w-full px-4 sm:px-6 lg:px-8 text-center">
+            <h2 class="text-3xl md:text-5xl font-bold text-gray-100 mb-6">
+                READY TO GET STARTED?
+            </h2>
+            <p class="text-xl text-gray-400 mb-8 max-w-2xl mx-auto">
+                Join hundreds of satisfied clients who have found their perfect tattoo artist through Inkzomia Connect.
+            </p>
+            <a href="signup-dark.html" class="bg-yellow-600 text-black px-10 py-4 font-bold text-lg hover:bg-yellow-500 hover-scale transition inline-block">
+                CREATE YOUR FREE ACCOUNT
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-neutral-900 border-t border-neutral-800 text-white">
+        <div class="w-full px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-7xl mx-auto">
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="w-10 h-10 bg-neutral-800 border border-yellow-600 flex items-center justify-center">
+                            <span class="text-yellow-600 font-bold text-xl">I</span>
+                        </div>
+                        <span class="text-xl font-bold">INKZOMIA CONNECT</span>
+                    </div>
+                    <p class="text-gray-400 max-w-md">
+                        Your premier destination for professional tattoo artistry. Book appointments, preview designs, and connect with talented artists.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="font-bold mb-4 text-yellow-600">QUICK LINKS</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="landing-dark.html" class="hover:text-yellow-600 transition">Home</a></li>
+                        <li><a href="#" class="hover:text-yellow-600 transition">Artists</a></li>
+                        <li><a href="signup-dark.html" class="hover:text-yellow-600 transition">Sign Up</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="font-bold mb-4 text-yellow-600">CONTACT</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li>info@inkzomia.com</li>
+                        <li>+63 123 456 7890</li>
+                        <li>Manila, Philippines</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-neutral-800 mt-8 pt-8 text-center text-gray-500">
+                <p>&copy; 2024 Inkzomia Connect. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+    </script>
+</body>
+</html>

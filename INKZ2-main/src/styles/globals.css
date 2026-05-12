@@ -1,0 +1,299 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@import 'tailwindcss';
+@config '../../tailwind.config.js';
+
+/* Avoid @layer base here: PostCSS + Tailwind v3-style pipelines error without @tailwind base.
+   Plain CSS below works with Tailwind v4 (@import 'tailwindcss') and matches ink theme. */
+
+:root {
+  --color-black: #070b12;
+  --color-surface: #0f1723;
+  --color-surface-soft: #162233;
+  --color-panel: rgba(11, 18, 30, 0.78);
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: rgba(203, 220, 235, 0.68);
+  --color-border: rgba(0, 229, 255, 0.34);
+  --color-border-soft: rgba(149, 194, 229, 0.12);
+  --color-accent: #00e5ff;
+  --color-accent-strong: #18f0ff;
+  --color-accent-glow: rgba(0, 229, 255, 0.2);
+  --color-accent-glow-strong: rgba(0, 229, 255, 0.34);
+  --color-grid: rgba(65, 109, 148, 0.12);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Manrope, system-ui, sans-serif;
+  background-color: #070b12;
+  color: #f5f5f5;
+  overflow-x: hidden;
+}
+
+/* Background gradients on a fixed composited layer — never repaints on scroll */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at top, rgba(0, 229, 255, 0.12), transparent 32%),
+    radial-gradient(circle at 78% 20%, rgba(0, 229, 255, 0.08), transparent 22%),
+    linear-gradient(180deg, #0b1018 0%, #070b12 100%);
+  will-change: transform; /* promote to own GPU layer once, never repaint */
+}
+
+#root {
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: rgba(0, 229, 255, 0.28);
+  color: #f5f5f5;
+}
+
+.ink-shell {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0)),
+    rgba(7, 11, 18, 0.94);
+}
+
+.ink-panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-border-soft);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    inset 0 0 0 1px rgba(91, 137, 170, 0.05);
+}
+
+/* Apply blur only to panels that are small overlays (cards, modals).
+   Do NOT apply to large structural wrappers — it kills scroll performance. */
+.ink-panel-blur {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  will-change: transform;
+}
+
+.ink-panel-accent {
+  border-color: var(--color-border);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.38),
+    0 0 0 1px rgba(0, 229, 255, 0.1),
+    0 0 26px var(--color-accent-glow);
+}
+
+.ink-header-surface {
+  background:
+    linear-gradient(180deg, rgba(7, 11, 18, 0.96), rgba(7, 11, 18, 0.9)),
+    rgba(7, 11, 18, 0.94);
+}
+
+.ink-grid {
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  /* Prevent grid repaints from propagating to the rest of the page during scroll */
+  contain: paint;
+}
+
+.ink-input {
+  border: 1px solid rgba(149, 194, 229, 0.12);
+  background: rgba(8, 14, 24, 0.92);
+  color: var(--color-text-primary);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.ink-input::placeholder {
+  color: rgba(203, 220, 235, 0.28);
+}
+
+.ink-input:focus {
+  outline: none;
+  border-color: rgba(0, 229, 255, 0.45);
+  background: rgba(12, 20, 32, 0.95);
+  box-shadow:
+    0 0 0 1px rgba(0, 229, 255, 0.14),
+    0 0 0 4px rgba(0, 229, 255, 0.08);
+}
+
+.ink-surface {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0)),
+    rgba(10, 17, 29, 0.92);
+  border: 1px solid rgba(149, 194, 229, 0.12);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  will-change: transform;
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']),
+textarea,
+select {
+  border: 1px solid rgba(149, 194, 229, 0.12);
+  background: rgba(8, 14, 24, 0.92);
+  color: var(--color-text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(203, 220, 235, 0.28);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: rgba(0, 229, 255, 0.45);
+  background: rgba(12, 20, 32, 0.95);
+  box-shadow:
+    0 0 0 1px rgba(0, 229, 255, 0.14),
+    0 0 0 4px rgba(0, 229, 255, 0.08);
+}
+
+table {
+  color: var(--color-text-primary);
+}
+
+thead {
+  background: rgba(8, 14, 24, 0.88);
+}
+
+tbody tr {
+  border-color: rgba(149, 194, 229, 0.08);
+}
+
+tbody tr:hover {
+  background: rgba(0, 229, 255, 0.04);
+}
+
+[class*="text-[#C1121F]"] {
+  color: var(--color-accent) !important;
+}
+
+[class*="bg-[#C1121F]/"] {
+  background-color: rgba(0, 229, 255, 0.12) !important;
+}
+
+[class*="bg-[#C1121F]"] {
+  background: linear-gradient(135deg, #00d7f2, #18f0ff) !important;
+  color: #061018 !important;
+}
+
+[class*="border-[#C1121F]"] {
+  border-color: rgba(0, 229, 255, 0.36) !important;
+}
+
+[class*="ring-[#C1121F]"] {
+  --tw-ring-color: rgba(0, 229, 255, 0.3) !important;
+}
+
+[class*="hover:bg-[#C1121F]"]:hover {
+  background: linear-gradient(135deg, #00e5ff, #67e8f9) !important;
+}
+
+[class*="hover:border-[#C1121F]"]:hover {
+  border-color: rgba(0, 229, 255, 0.44) !important;
+}
+
+[class*="hover:text-[#C1121F]"]:hover {
+  color: var(--color-accent) !important;
+}
+
+[class*="rgba(193,18,31"],
+[class*="rgba(193, 18, 31"] {
+  box-shadow:
+    0 0 0 1px rgba(0, 229, 255, 0.12),
+    0 16px 40px rgba(0, 229, 255, 0.18) !important;
+}
+
+.ink-button-animated {
+  position: relative;
+  overflow: hidden;
+  transform: translateZ(0);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Removed will-change: buttons are too numerous; promoting all to GPU layers wastes VRAM */
+}
+
+.ink-button-animated::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 72%);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+}
+
+.ink-button-animated:hover {
+  box-shadow:
+    0 0 0 1px rgba(0, 229, 255, 0.18),
+    0 12px 26px rgba(0, 229, 255, 0.18);
+}
+
+.ink-button-animated:active {
+  transform: scale(0.965);
+}
+
+.ink-button-animated:active::after {
+  animation: ink-button-ripple 520ms ease-out;
+}
+
+.ink-button-animated:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 1px rgba(0, 229, 255, 0.24),
+    0 0 0 4px rgba(0, 229, 255, 0.12);
+}
+
+@keyframes ink-button-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(18);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-button-animated,
+  .ink-button-animated::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .ink-button-animated:active {
+    transform: none;
+  }
+}

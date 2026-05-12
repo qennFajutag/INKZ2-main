@@ -1,0 +1,48 @@
+{
+  "name": "inkzomia-connect",
+  "version": "1.0.0",
+  "description": "Web-based booking and tattoo preview platform for Inkzomia Tattoo Studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --ext .js,.jsx --report-unused-disable-directives --max-warnings 0",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\""
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.10.2",
+    "@supabase/supabase-js": "^2.104.0",
+    "@tailwindcss/vite": "^4.2.3",
+    "axios": "^1.7.0",
+    "clsx": "^2.1.1",
+    "date-fns": "^3.6.0",
+    "fabric": "^5.3.0",
+    "lucide-react": "^0.379.0",
+    "react": "^18.3.1",
+    "react-calendar": "^4.8.0",
+    "react-dom": "^18.3.1",
+    "react-dropzone": "^14.2.3",
+    "react-hook-form": "^7.51.0",
+    "react-hot-toast": "^2.4.1",
+    "react-router-dom": "^6.23.0",
+    "recharts": "^2.12.0",
+    "three": "^0.165.0",
+    "zustand": "^4.5.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.19",
+    "eslint": "^8.57.0",
+    "eslint-plugin-react": "^7.34.1",
+    "eslint-plugin-react-hooks": "^4.6.2",
+    "eslint-plugin-react-refresh": "^0.4.6",
+    "postcss": "^8.4.38",
+    "prettier": "^3.2.5",
+    "tailwindcss": "^4.2.3",
+    "vite": "^7.3.2"
+  }
+}

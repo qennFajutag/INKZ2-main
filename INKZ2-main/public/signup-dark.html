@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Inkzomia Connect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0a0a;
+            color: #e5e5e5;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 50%, #1a1a1a 100%);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen flex items-center justify-center p-4">
+    <!-- Background Pattern -->
+    <div class="absolute inset-0 opacity-5" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(212, 175, 55, 0.03) 2px, rgba(212, 175, 55, 0.03) 4px);"></div>
+
+    <div class="relative w-full max-w-md my-8">
+        <!-- Back to Home -->
+        <a href="landing-dark.html" class="inline-flex items-center text-gray-400 hover:text-yellow-600 transition mb-6">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+            </svg>
+            BACK TO HOME
+        </a>
+
+        <!-- Signup Card -->
+        <div class="bg-neutral-900 border border-neutral-800 p-8">
+            <!-- Logo -->
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-neutral-800 border border-yellow-600 flex items-center justify-center mx-auto mb-4">
+                    <span class="text-yellow-600 font-bold text-2xl">I</span>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-100 mb-2">CREATE ACCOUNT</h1>
+                <p class="text-gray-400">Join Inkzomia Connect today</p>
+            </div>
+
+            <!-- Signup Form -->
+            <form id="signupForm" class="space-y-5">
+                <!-- Full Name Field -->
+                <div>
+                    <label for="name" class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                        Full Name
+                    </label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        required
+                        class="w-full px-4 py-3 bg-black border border-neutral-700 text-gray-100 focus:border-yellow-600 focus:outline-none transition"
+                        placeholder="John Doe"
+                    />
+                    <p id="nameError" class="mt-1 text-sm text-red-500 hidden"></p>
+                </div>
+
+                <!-- Email Field -->
+                <div>
+                    <label for="email" class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                        Email Address
+                    </label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        required
+                        class="w-full px-4 py-3 bg-black border border-neutral-700 text-gray-100 focus:border-yellow-600 focus:outline-none transition"
+                        placeholder="you@example.com"
+                    />
+                    <p id="emailError" class="mt-1 text-sm text-red-500 hidden"></p>
+                </div>
+
+                <!-- Phone Field -->
+                <div>
+                    <label for="phone" class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                        Phone Number
+                    </label>
+                    <input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        required
+                        class="w-full px-4 py-3 bg-black border border-neutral-700 text-gray-100 focus:border-yellow-600 focus:outline-none transition"
+                        placeholder="09123456789"
+                    />
+                    <p id="phoneError" class="mt-1 text-sm text-red-500 hidden"></p>
+                </div>
+
+                <!-- Role Selection -->
+                <div>
+                    <label for="role" class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                        I am a
+                    </label>
+                    <select
+                        id="role"
+                        name="role"
+                        class="w-full px-4 py-3 bg-black border border-neutral-700 text-gray-100 focus:border-yellow-600 focus:outline-none transition"
+                    >
+                        <option value="client">Client (Book Appointments)</option>
+                        <option value="manager">Studio Manager</option>
+                    </select>
+                </div>
+
+                <!-- Password Field -->
+                <div>
+                    <label for="password" class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                        Password
+                    </label>
+                    <div class="relative">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            required
+                            class="w-full px-4 py-3 bg-black border border-neutral-700 text-gray-100 focus:border-yellow-600 focus:outline-none transition pr-12"
+                            placeholder="Create a strong password"
+                        />
+                        <button
+                            type="button"
+                            onclick="togglePassword('password', 'eyeIcon1')"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-yellow-600"
+                        >
+                            <svg id="eyeIcon1" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="passwordError" class="mt-1 text-sm text-red-500 hidden"></p>
+                </div>
+
+                <!-- Confirm Password Field -->
+                <div>
+                    <label for="confirmPassword" class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                        Confirm Password
+                    </label>
+                    <div class="relative">
+                        <input
+                            type="password"
+                            id="confirmPassword"
+                            name="confirmPassword"
+                            required
+                            class="w-full px-4 py-3 bg-black border border-neutral-700 text-gray-100 focus:border-yellow-600 focus:outline-none transition pr-12"
+                            placeholder="Confirm your password"
+                        />
+                        <button
+                            type="button"
+                            onclick="togglePassword('confirmPassword', 'eyeIcon2')"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-yellow-600"
+                        >
+                            <svg id="eyeIcon2" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="confirmPasswordError" class="mt-1 text-sm text-red-500 hidden"></p>
+                </div>
+
+                <!-- Submit Button -->
+                <button
+                    type="submit"
+                    class="w-full bg-yellow-600 text-black py-3 font-bold hover:bg-yellow-500 transition flex items-center justify-center uppercase tracking-wide"
+                >
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+                    </svg>
+                    Create Account
+                </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="relative my-6">
+                <div class="absolute inset-0 flex items-center">
+                    <div class="w-full border-t border-neutral-800"></div>
+                </div>
+                <div class="relative flex justify-center text-sm">
+                    <span class="px-4 bg-neutral-900 text-gray-500 uppercase tracking-wide">Already have an account?</span>
+                </div>
+            </div>
+
+            <!-- Login Link -->
+            <div class="text-center">
+                <a href="login-dark.html" class="text-yellow-600 hover:text-yellow-500 font-bold uppercase tracking-wide">
+                    Sign in instead
+                </a>
+            </div>
+        </div>
+
+        <!-- Footer Note -->
+        <p class="text-center text-gray-500 text-sm mt-6">
+            By creating an account, you agree to our Terms of Service and Privacy Policy
+        </p>
+    </div>
+
+    <script>
+        function togglePassword(inputId, iconId) {
+            const passwordInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(iconId);
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>';
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>';
+            }
+        }
+
+        document.getElementById('signupForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Clear previous errors
+            ['nameError', 'emailError', 'phoneError', 'passwordError', 'confirmPasswordError'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const role = document.getElementById('role').value;
+            
+            let hasError = false;
+            
+            // Validate name
+            if (!name || name.trim().length < 2) {
+                document.getElementById('nameError').textContent = 'Full name must be at least 2 characters';
+                document.getElementById('nameError').classList.remove('hidden');
+                hasError = true;
+            }
+            
+            // Validate email
+            if (!email || !/\S+@\S+\.\S+/.test(email)) {
+                document.getElementById('emailError').textContent = 'Please enter a valid email';
+                document.getElementById('emailError').classList.remove('hidden');
+                hasError = true;
+            }
+            
+            // Validate phone
+            if (!phone || !/^(\+63|0)?9\d{9}$/.test(phone.replace(/\s/g, ''))) {
+                document.getElementById('phoneError').textContent = 'Please enter a valid Philippine phone number';
+                document.getElementById('phoneError').classList.remove('hidden');
+                hasError = true;
+            }
+            
+            // Validate password
+            if (!password || password.length < 8) {
+                document.getElementById('passwordError').textContent = 'Password must be at least 8 characters';
+                document.getElementById('passwordError').classList.remove('hidden');
+                hasError = true;
+            } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
+                document.getElementById('passwordError').textContent = 'Password must contain uppercase, lowercase, and number';
+                document.getElementById('passwordError').classList.remove('hidden');
+                hasError = true;
+            }
+            
+            // Validate confirm password
+            if (password !== confirmPassword) {
+                document.getElementById('confirmPasswordError').textContent = 'Passwords do not match';
+                document.getElementById('confirmPasswordError').classList.remove('hidden');
+                hasError = true;
+            }
+            
+            if (!hasError) {
+                // Frontend only - show success message
+                alert('✓ Account created successfully!\n\nName: ' + name + '\nEmail: ' + email + '\nRole: ' + role + '\n\nNote: This is a frontend-only demo. Backend integration required for actual registration.');
+                // Redirect to login
+                window.location.href = 'login-dark.html';
+            }
+        });
+    </script>
+</body>
+</html>
