@@ -33,6 +33,9 @@ function extractBookingQuoteId(transaction) {
   return bookingMatch?.[1] || null
 }
 
+const TRANSACTIONS_CACHE_TTL_MS = 60_000
+let transactionsPageCache = null
+
 export default function TransactionsPage() {
   const [rows, setRows] = React.useState([])
   const [finalAmounts, setFinalAmounts] = React.useState({})
@@ -42,8 +45,19 @@ export default function TransactionsPage() {
   const [actioningId, setActioningId] = React.useState('')
 
   const loadTransactions = React.useCallback(() => {
-    setLoading(true)
-    setError('')
+    const hasCachedRows = !!transactionsPageCache
+    const cacheIsFresh =
+      hasCachedRows && Date.now() - transactionsPageCache.timestamp < TRANSACTIONS_CACHE_TTL_MS
+
+    if (cacheIsFresh) {
+      setRows(transactionsPageCache.rows)
+      setFinalAmounts(transactionsPageCache.finalAmounts)
+      setError('')
+      setLoading(false)
+    } else if (!hasCachedRows) {
+      setLoading(true)
+      setError('')
+    }
 
     supabase
       .from('transactions')
@@ -79,16 +93,22 @@ export default function TransactionsPage() {
           booking_quote: bookingQuoteMap.get(extractBookingQuoteId(row)) || null,
         }))
 
-        setRows(nextRows)
-        setFinalAmounts(
-          nextRows.reduce((acc, row) => {
+        const nextFinalAmounts = nextRows.reduce((acc, row) => {
             const quotedPrice = resolveQuotedPrice(row)
             const depositPaid = Number(row.amount || 0)
             const remainingBalance = Math.max(0, quotedPrice - depositPaid)
             acc[row.id] = String(row?.gateway_response?.final_payment_amount ?? remainingBalance)
             return acc
           }, {})
-        )
+
+        transactionsPageCache = {
+          timestamp: Date.now(),
+          rows: nextRows,
+          finalAmounts: nextFinalAmounts,
+        }
+
+        setRows(nextRows)
+        setFinalAmounts(nextFinalAmounts)
       })
       .catch((e) => {
         setRows([])

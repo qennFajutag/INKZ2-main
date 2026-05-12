@@ -34,6 +34,27 @@ async function runQuoteQueryWithLegacyAcceptedFallback(buildQuery, status) {
   return buildQuery('accepted')
 }
 
+function normalizeAndSortBookingRequests(quotes, transactionMap = new Map()) {
+  return quotes
+    .map((quote) => {
+      const transaction = transactionMap.get(buildBookingTransactionId(quote.id)) || null
+      return {
+        ...quote,
+        booking_transaction: transaction,
+        normalized_status: normalizeManagerBookingStatus(quote, transaction),
+      }
+    })
+    .filter(
+      (quote) =>
+        !quote.appointment_id &&
+        ['pending', 'quoted', 'deposit_paid'].includes(quote.normalized_status)
+    )
+    .sort((left, right) => String(right.created_at || '').localeCompare(String(left.created_at || '')))
+}
+
+const INQUIRIES_CACHE_TTL_MS = 60_000
+let inquiriesPageCache = null
+
 function BookingStatusBadge({ status }) {
   if (status === 'deposit_paid') {
     return (
@@ -65,8 +86,18 @@ export default function InquiriesPage() {
 
   React.useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    setError('')
+    const hasCachedRows = !!inquiriesPageCache
+    const cacheIsFresh =
+      hasCachedRows && Date.now() - inquiriesPageCache.timestamp < INQUIRIES_CACHE_TTL_MS
+
+    if (cacheIsFresh) {
+      setRows(inquiriesPageCache.rows)
+      setError('')
+      setLoading(false)
+    } else if (!hasCachedRows) {
+      setLoading(true)
+      setError('')
+    }
 
     Promise.all([
       supabase
@@ -81,28 +112,48 @@ export default function InquiriesPage() {
         .eq('status', 'quoted')
         .order('created_at', { ascending: false })
         .limit(50),
-      runQuoteQueryWithLegacyAcceptedFallback(
-        (status) =>
-          supabase
-            .from('quotes')
-            .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
-            .eq('status', status)
-            .is('appointment_id', null)
-            .order('created_at', { ascending: false })
-            .limit(100),
-        'deposit_paid'
-      ),
     ])
-      .then(async ([pendingRes, quotedRes, depositReviewRes]) => {
+      .then(async ([pendingRes, quotedRes]) => {
         if (cancelled) return
 
-        if (pendingRes.error || quotedRes.error || depositReviewRes.error) {
+        if (pendingRes.error || quotedRes.error) {
           setError(
             pendingRes.error?.message ||
               quotedRes.error?.message ||
-              depositReviewRes.error?.message ||
               'Failed to load booking requests.'
           )
+          return
+        }
+
+        const initialRows = normalizeAndSortBookingRequests([
+          ...(pendingRes.data || []),
+          ...(quotedRes.data || []),
+        ])
+
+        inquiriesPageCache = {
+          timestamp: Date.now(),
+          rows: initialRows,
+        }
+
+        setRows(initialRows)
+        setLoading(false)
+
+        const depositReviewRes = await runQuoteQueryWithLegacyAcceptedFallback(
+          (status) =>
+            supabase
+              .from('quotes')
+              .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
+              .eq('status', status)
+              .is('appointment_id', null)
+              .order('created_at', { ascending: false })
+              .limit(100),
+          'deposit_paid'
+        )
+
+        if (cancelled) return
+
+        if (depositReviewRes.error) {
+          setError(depositReviewRes.error.message || 'Failed to load booking requests.')
           return
         }
 
@@ -137,21 +188,12 @@ export default function InquiriesPage() {
           })
         }
 
-        const normalizedRows = queueCandidates
-          .map((quote) => {
-            const transaction = transactionMap.get(buildBookingTransactionId(quote.id)) || null
-            return {
-              ...quote,
-              booking_transaction: transaction,
-              normalized_status: normalizeManagerBookingStatus(quote, transaction),
-            }
-          })
-          .filter(
-            (quote) =>
-              !quote.appointment_id &&
-              ['pending', 'quoted', 'deposit_paid'].includes(quote.normalized_status)
-          )
-          .sort((left, right) => String(right.created_at || '').localeCompare(String(left.created_at || '')))
+        const normalizedRows = normalizeAndSortBookingRequests(queueCandidates, transactionMap)
+
+        inquiriesPageCache = {
+          timestamp: Date.now(),
+          rows: normalizedRows,
+        }
 
         setRows(normalizedRows)
       })

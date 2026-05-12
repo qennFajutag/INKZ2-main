@@ -23,24 +23,77 @@ function buildBookingTransactionId(quoteId) {
 }
 
 function isQuoteStatusEnumValueError(error, value) {
-  const message = error?.message || ''
-  return message.includes(`invalid input value for enum quote_status: "${value}"`)
+  const message = String(error?.message || '').toLowerCase()
+  const details = String(error?.details || '').toLowerCase()
+  const hint = String(error?.hint || '').toLowerCase()
+  const code = String(error?.code || '').toLowerCase()
+  const needle = String(value || '').toLowerCase()
+  const combined = `${message} ${details} ${hint}`
+
+  return (
+    combined.includes('quote_status') &&
+    combined.includes(needle) &&
+    (combined.includes('invalid input value for enum') || code === '22p02')
+  )
 }
 
-async function runQuoteQueryWithLegacyAcceptedFallback(buildQuery, status) {
-  const primaryResult = await buildQuery(status)
-  if (!primaryResult.error || status !== 'deposit_paid' || !isQuoteStatusEnumValueError(primaryResult.error, status)) {
-    return primaryResult
+function normalizeAndSliceBookingRequests(quotes, bookingTransactionMap = new Map()) {
+  return quotes
+    .map((quote) => {
+      const transaction = bookingTransactionMap.get(buildBookingTransactionId(quote.id)) || null
+      return {
+        ...quote,
+        booking_transaction: transaction,
+        normalized_status: normalizeManagerBookingStatus(quote, transaction),
+      }
+    })
+    .filter(
+      (quote) =>
+        !quote.appointment_id &&
+        ['pending', 'quoted', 'deposit_paid'].includes(quote.normalized_status)
+    )
+    .sort((left, right) => String(right.created_at || '').localeCompare(String(left.created_at || '')))
+    .slice(0, 6)
+}
+
+let depositPaidStatusMode = 'unknown'
+
+async function resolveDepositPaidStatusMode() {
+  if (depositPaidStatusMode !== 'unknown') {
+    return depositPaidStatusMode
   }
 
-  return buildQuery('accepted')
+  const probeResult = await supabase
+    .from('quotes')
+    .select('id', { head: true, count: 'exact' })
+    .eq('status', 'deposit_paid')
+
+  if (!probeResult.error) {
+    depositPaidStatusMode = 'supported'
+    return depositPaidStatusMode
+  }
+
+  if (isQuoteStatusEnumValueError(probeResult.error, 'deposit_paid')) {
+    depositPaidStatusMode = 'legacy_accepted'
+    return depositPaidStatusMode
+  }
+
+  depositPaidStatusMode = 'legacy_accepted'
+  return depositPaidStatusMode
 }
 
+const DASHBOARD_CACHE_TTL_MS = 3_000
+let dashboardOverviewCache = null
+
 export default function AdminDashboard() {
-  const [loading, setLoading] = React.useState(true)
-  const [loadError, setLoadError] = React.useState('')
   const [actionError, setActionError] = React.useState('')
   const [actioningId, setActioningId] = React.useState('')
+  const [statsError, setStatsError] = React.useState('')
+  const [bookingRequestsError, setBookingRequestsError] = React.useState('')
+  const [appointmentsError, setAppointmentsError] = React.useState('')
+  const [statsLoading, setStatsLoading] = React.useState(true)
+  const [bookingRequestsLoading, setBookingRequestsLoading] = React.useState(true)
+  const [appointmentsLoading, setAppointmentsLoading] = React.useState(true)
   const [stats, setStats] = React.useState({
     pendingInquiries: 0,
     quotedAwaitingClient: 0,
@@ -52,222 +105,321 @@ export default function AdminDashboard() {
   const [bookingRequests, setBookingRequests] = React.useState([])
   const [recentAppointments, setRecentAppointments] = React.useState([])
   const refreshTimerRef = React.useRef(null)
+  const statsRef = React.useRef(stats)
+  const bookingRequestsRef = React.useRef(bookingRequests)
+  const recentAppointmentsRef = React.useRef(recentAppointments)
 
-  const loadOverview = React.useCallback(() => {
+  React.useEffect(() => {
+    statsRef.current = stats
+  }, [stats])
+
+  React.useEffect(() => {
+    bookingRequestsRef.current = bookingRequests
+  }, [bookingRequests])
+
+  React.useEffect(() => {
+    recentAppointmentsRef.current = recentAppointments
+  }, [recentAppointments])
+
+  const loadOverview = React.useCallback(({ preferCache = false } = {}) => {
     let cancelled = false
-    setLoading(true)
-    setLoadError('')
+    const hasCachedOverview = !!dashboardOverviewCache
+    const cacheIsFresh =
+      hasCachedOverview &&
+      Date.now() - dashboardOverviewCache.timestamp < DASHBOARD_CACHE_TTL_MS
+
+    if (preferCache && cacheIsFresh) {
+      setStats(dashboardOverviewCache.stats)
+      setBookingRequests(dashboardOverviewCache.bookingRequests)
+      setRecentAppointments(dashboardOverviewCache.recentAppointments)
+      setStatsLoading(false)
+      setBookingRequestsLoading(false)
+      setAppointmentsLoading(false)
+      setStatsError('')
+      setBookingRequestsError('')
+      setAppointmentsError('')
+    } else if (!hasCachedOverview) {
+      setStatsLoading(true)
+      setBookingRequestsLoading(true)
+      setAppointmentsLoading(true)
+      setStatsError('')
+      setBookingRequestsError('')
+      setAppointmentsError('')
+    }
 
     const today = new Date().toISOString().slice(0, 10)
 
-    Promise.all([
-      runQuoteQueryWithLegacyAcceptedFallback(
-        (status) =>
-          supabase
-            .from('quotes')
-            .select('id', { count: 'exact' })
-            .eq('status', status)
-            .range(0, 0),
-        'pending'
-      ),
-      runQuoteQueryWithLegacyAcceptedFallback(
-        (status) =>
-          supabase
-            .from('quotes')
-            .select('id', { count: 'exact' })
-            .eq('status', status)
-            .range(0, 0),
-        'quoted'
-      ),
-      runQuoteQueryWithLegacyAcceptedFallback(
-        (status) =>
-          supabase
-            .from('quotes')
-            .select('id', { count: 'exact' })
-            .eq('status', status)
-            .is('appointment_id', null)
-            .range(0, 0),
-        'deposit_paid'
-      ),
-      supabase
-        .from('quotes')
-        .select('id')
-        .eq('status', 'accepted')
-        .is('appointment_id', null),
-      runQuoteQueryWithLegacyAcceptedFallback(
-        (status) =>
-          supabase
-            .from('quotes')
-            .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
-            .eq('status', status)
-            .order('created_at', { ascending: false })
-            .limit(6),
-        'pending'
-      ),
-      runQuoteQueryWithLegacyAcceptedFallback(
-        (status) =>
-          supabase
-            .from('quotes')
-            .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
-            .eq('status', status)
-            .order('created_at', { ascending: false })
-            .limit(6),
-        'quoted'
-      ),
-      runQuoteQueryWithLegacyAcceptedFallback(
-        (status) =>
-          supabase
-            .from('quotes')
-            .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
-            .eq('status', status)
-            .is('appointment_id', null)
-            .order('created_at', { ascending: false })
-            .limit(6),
-        'deposit_paid'
-      ),
-      supabase
-        .from('quotes')
-        .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
-        .eq('status', 'accepted')
-        .is('appointment_id', null)
-        .order('created_at', { ascending: false })
-        .limit(12),
-      supabase
-        .from('appointments')
-        .select('id', { count: 'exact' })
-        .gte('date', today)
-        .in('status', ['scheduled', 'rescheduled'])
-        .range(0, 0),
-      supabase
-        .from('transactions')
-        .select('id', { count: 'exact' })
-        .eq('status', 'deposit_paid')
-        .range(0, 0),
-      supabase
-        .from('artists')
-        .select('id', { count: 'exact' })
-        .eq('availability', true)
-        .range(0, 0),
-      supabase
-        .from('appointments')
-        .select('id, date, time, status, clients(name), artists(name)')
-        .order('date', { ascending: true })
-        .limit(5),
-    ])
-      .then(async (results) => {
-        if (cancelled) return
-        const [
-          pendingCountRes,
-          quotedCountRes,
-          directDepositReviewCountRes,
-          acceptedLegacyIdsRes,
-          pendingQuotesRes,
-          quotedQuotesRes,
-          directDepositReviewQuotesRes,
-          acceptedLegacyQueueQuotesRes,
-          upcomingRes,
-          depositsRes,
-          artistsRes,
-          appointmentsRes,
-        ] = results
-        const queryError =
-          pendingCountRes.error ||
-          quotedCountRes.error ||
-          directDepositReviewCountRes.error ||
-          acceptedLegacyIdsRes.error ||
-          pendingQuotesRes.error ||
-          quotedQuotesRes.error ||
-          directDepositReviewQuotesRes.error ||
-          acceptedLegacyQueueQuotesRes.error ||
-          upcomingRes.error ||
-          depositsRes.error ||
-          artistsRes.error ||
-          appointmentsRes.error
+    const updateDashboardCache = (partial) => {
+      dashboardOverviewCache = {
+        timestamp: Date.now(),
+        stats: partial.stats ?? statsRef.current,
+        bookingRequests: partial.bookingRequests ?? bookingRequestsRef.current,
+        recentAppointments: partial.recentAppointments ?? recentAppointmentsRef.current,
+      }
+    }
 
-        if (queryError) {
-          setLoadError(queryError.message || 'Failed to load dashboard overview.')
-          return
+    const loadStats = async () => {
+      const depositStatusMode = await resolveDepositPaidStatusMode()
+      const depositStatusValue =
+        depositStatusMode === 'supported' ? 'deposit_paid' : 'accepted'
+      const [
+        pendingCountRes,
+        quotedCountRes,
+        directDepositReviewCountRes,
+        acceptedLegacyIdsRes,
+        upcomingRes,
+        depositsRes,
+        artistsRes,
+      ] = await Promise.all([
+        supabase
+          .from('quotes')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'pending'),
+        supabase
+          .from('quotes')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'quoted'),
+        supabase
+          .from('quotes')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', depositStatusValue)
+          .is('appointment_id', null),
+        depositStatusMode === 'legacy_accepted'
+          ? supabase
+              .from('quotes')
+              .select('id')
+              .eq('status', 'accepted')
+              .is('appointment_id', null)
+          : Promise.resolve({ data: [], error: null }),
+        supabase
+          .from('appointments')
+          .select('id', { count: 'exact', head: true })
+          .gte('date', today)
+          .in('status', ['scheduled', 'rescheduled']),
+        supabase
+          .from('transactions')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'deposit_paid'),
+        supabase
+          .from('artists')
+          .select('id', { count: 'exact', head: true })
+          .eq('availability', true),
+      ])
+
+      const queryError =
+        pendingCountRes.error ||
+        quotedCountRes.error ||
+        directDepositReviewCountRes.error ||
+        acceptedLegacyIdsRes.error ||
+        upcomingRes.error ||
+        depositsRes.error ||
+        artistsRes.error
+
+      if (queryError) {
+        throw queryError
+      }
+
+      let acceptedLegacyDepositCount = 0
+      const acceptedLegacyIds = (acceptedLegacyIdsRes.data || []).map((quote) => quote.id).filter(Boolean)
+
+      if (acceptedLegacyIds.length > 0) {
+        const { data: acceptedLegacyTransactions, error: acceptedLegacyTransactionsError } =
+          await supabase
+            .from('transactions')
+            .select('transaction_id, payment_method, status, amount, gateway_response')
+            .in(
+              'transaction_id',
+              acceptedLegacyIds.map((quoteId) => buildBookingTransactionId(quoteId))
+            )
+
+        if (acceptedLegacyTransactionsError) {
+          throw acceptedLegacyTransactionsError
         }
-
-        const acceptedLegacyIds = [
-          ...new Set(
-            [
-              ...(acceptedLegacyIdsRes.data || []).map((quote) => quote.id),
-              ...(acceptedLegacyQueueQuotesRes.data || []).map((quote) => quote.id),
-            ].filter(Boolean)
-          ),
-        ]
 
         const bookingTransactionMap = new Map()
-        let acceptedLegacyDepositCount = 0
+        ;(acceptedLegacyTransactions || []).forEach((transaction) => {
+          bookingTransactionMap.set(transaction.transaction_id, transaction)
+        })
 
-        if (acceptedLegacyIds.length > 0) {
-          const { data: acceptedLegacyTransactions, error: acceptedLegacyTransactionsError } =
-            await supabase
-              .from('transactions')
-              .select('transaction_id, payment_method, status, amount, gateway_response')
-              .in(
-                'transaction_id',
-                acceptedLegacyIds.map((quoteId) => buildBookingTransactionId(quoteId))
-              )
+        acceptedLegacyDepositCount = acceptedLegacyIds.reduce((count, quoteId) => {
+          const transaction = bookingTransactionMap.get(buildBookingTransactionId(quoteId))
+          return resolveTransactionBookingStatus(transaction) === 'deposit_paid' ? count + 1 : count
+        }, 0)
+      }
 
-          if (acceptedLegacyTransactionsError) {
-            setLoadError(
-              acceptedLegacyTransactionsError.message || 'Failed to load dashboard overview.'
-            )
-            return
-          }
+      return {
+        pendingInquiries: pendingCountRes.count || 0,
+        quotedAwaitingClient: quotedCountRes.count || 0,
+        depositPendingReview:
+          depositStatusMode === 'supported'
+            ? (directDepositReviewCountRes.count || 0) + acceptedLegacyDepositCount
+            : acceptedLegacyDepositCount,
+        upcomingAppointments: upcomingRes.count || 0,
+        depositPaidTransactions: depositsRes.count || 0,
+        activeArtists: artistsRes.count || 0,
+      }
+    }
 
-          ;(acceptedLegacyTransactions || []).forEach((transaction) => {
-            bookingTransactionMap.set(transaction.transaction_id, transaction)
-          })
+    const loadBookingRequests = async () => {
+      const depositStatusMode = await resolveDepositPaidStatusMode()
+      const depositStatusValue =
+        depositStatusMode === 'supported' ? 'deposit_paid' : 'accepted'
+      const [pendingQuotesRes, quotedQuotesRes] = await Promise.all([
+        supabase
+          .from('quotes')
+          .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
+          .eq('status', 'pending')
+          .order('created_at', { ascending: false })
+          .limit(6),
+        supabase
+          .from('quotes')
+          .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
+          .eq('status', 'quoted')
+          .order('created_at', { ascending: false })
+          .limit(6),
+      ])
 
-          acceptedLegacyDepositCount = (acceptedLegacyIdsRes.data || []).reduce((count, quote) => {
-            const transaction = bookingTransactionMap.get(buildBookingTransactionId(quote.id))
-            return resolveTransactionBookingStatus(transaction) === 'deposit_paid' ? count + 1 : count
-          }, 0)
-        }
+      const queryError = pendingQuotesRes.error || quotedQuotesRes.error
 
-        const queueCandidates = [
+      if (queryError) {
+        throw queryError
+      }
+
+      const initialQuotes = [
+        ...(pendingQuotesRes.data || []),
+        ...(quotedQuotesRes.data || []),
+      ]
+      const initialRows = normalizeAndSliceBookingRequests(initialQuotes)
+
+      if (!cancelled) {
+        setBookingRequests(initialRows)
+        setBookingRequestsLoading(false)
+        updateDashboardCache({ bookingRequests: initialRows })
+      }
+
+      const directDepositReviewQuotesRes = await supabase
+        .from('quotes')
+        .select('id, status, appointment_id, created_at, design_description, placement, size, preferred_date, quoted_price, deposit_amount, reference_image_url, clients(name), artists(name)')
+        .eq('status', depositStatusValue)
+        .is('appointment_id', null)
+        .order('created_at', { ascending: false })
+        .limit(depositStatusMode === 'supported' ? 6 : 12)
+
+      if (directDepositReviewQuotesRes.error) {
+        throw directDepositReviewQuotesRes.error
+      }
+
+      if (depositStatusMode !== 'legacy_accepted') {
+        const finalRows = normalizeAndSliceBookingRequests([
           ...(pendingQuotesRes.data || []),
           ...(quotedQuotesRes.data || []),
           ...(directDepositReviewQuotesRes.data || []),
-          ...(acceptedLegacyQueueQuotesRes.data || []),
-        ]
+        ])
 
-        const normalizedQueue = queueCandidates
-          .map((quote) => {
-            const transaction = bookingTransactionMap.get(buildBookingTransactionId(quote.id)) || null
-            return {
-              ...quote,
-              booking_transaction: transaction,
-              normalized_status: normalizeManagerBookingStatus(quote, transaction),
-            }
-          })
-          .filter(
-            (quote) =>
-              !quote.appointment_id &&
-              ['pending', 'quoted', 'deposit_paid'].includes(quote.normalized_status)
+        if (!cancelled) {
+          setBookingRequests(finalRows)
+          updateDashboardCache({ bookingRequests: finalRows })
+        }
+
+        return finalRows
+      }
+
+      const acceptedLegacyQuotes = directDepositReviewQuotesRes.data || []
+      const acceptedLegacyIds = acceptedLegacyQuotes.map((quote) => quote.id).filter(Boolean)
+
+      if (acceptedLegacyIds.length === 0) {
+        return initialRows
+      }
+
+      const bookingTransactionMap = new Map()
+      const { data: acceptedLegacyTransactions, error: acceptedLegacyTransactionsError } =
+        await supabase
+          .from('transactions')
+          .select('transaction_id, payment_method, status, amount, gateway_response')
+          .in(
+            'transaction_id',
+            acceptedLegacyIds.map((quoteId) => buildBookingTransactionId(quoteId))
           )
-          .sort((left, right) => String(right.created_at || '').localeCompare(String(left.created_at || '')))
 
-        setStats({
-          pendingInquiries: pendingCountRes.count || 0,
-          quotedAwaitingClient: quotedCountRes.count || 0,
-          depositPendingReview:
-            (directDepositReviewCountRes.count || 0) + acceptedLegacyDepositCount,
-          upcomingAppointments: upcomingRes.count || 0,
-          depositPaidTransactions: depositsRes.count || 0,
-          activeArtists: artistsRes.count || 0,
-        })
-        setBookingRequests(normalizedQueue.slice(0, 6))
-        setRecentAppointments(appointmentsRes.data || [])
+      if (acceptedLegacyTransactionsError) {
+        throw acceptedLegacyTransactionsError
+      }
+
+      ;(acceptedLegacyTransactions || []).forEach((transaction) => {
+        bookingTransactionMap.set(transaction.transaction_id, transaction)
       })
-      .catch((e) => {
-        if (!cancelled) setLoadError(e?.message || 'Failed to load dashboard overview.')
+
+      const finalRows = normalizeAndSliceBookingRequests(
+        [
+          ...(pendingQuotesRes.data || []),
+          ...(quotedQuotesRes.data || []),
+          ...acceptedLegacyQuotes,
+        ],
+        bookingTransactionMap
+      )
+
+      if (!cancelled) {
+        setBookingRequests(finalRows)
+        updateDashboardCache({ bookingRequests: finalRows })
+      }
+
+      return finalRows
+    }
+
+    const loadRecentAppointments = async () => {
+      const appointmentsRes = await supabase
+        .from('appointments')
+        .select('id, date, time, status, clients(name), artists(name)')
+        .order('date', { ascending: true })
+        .limit(5)
+
+      if (appointmentsRes.error) {
+        throw appointmentsRes.error
+      }
+
+      return appointmentsRes.data || []
+    }
+
+    loadStats()
+      .then((nextStats) => {
+        if (cancelled) return
+        setStats(nextStats)
+        setStatsLoading(false)
+        setStatsError('')
+        updateDashboardCache({ stats: nextStats })
       })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
+      .catch((error) => {
+        if (cancelled) return
+        setStatsLoading(false)
+        setStatsError(error?.message || 'Failed to load dashboard stats.')
+      })
+
+    loadBookingRequests()
+      .then((nextBookingRequests) => {
+        if (cancelled) return
+        setBookingRequests(nextBookingRequests)
+        setBookingRequestsLoading(false)
+        setBookingRequestsError('')
+        updateDashboardCache({ bookingRequests: nextBookingRequests })
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setBookingRequestsLoading(false)
+        setBookingRequestsError(error?.message || 'Failed to load booking requests.')
+      })
+
+    loadRecentAppointments()
+      .then((nextRecentAppointments) => {
+        if (cancelled) return
+        setRecentAppointments(nextRecentAppointments)
+        setAppointmentsLoading(false)
+        setAppointmentsError('')
+        updateDashboardCache({ recentAppointments: nextRecentAppointments })
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setAppointmentsLoading(false)
+        setAppointmentsError(error?.message || 'Failed to load appointments.')
       })
 
     return () => {
@@ -275,7 +427,7 @@ export default function AdminDashboard() {
     }
   }, [])
 
-  React.useEffect(() => loadOverview(), [loadOverview])
+  React.useEffect(() => loadOverview({ preferCache: true }), [loadOverview])
 
   React.useEffect(() => {
     const scheduleRefresh = () => {
@@ -284,6 +436,7 @@ export default function AdminDashboard() {
       }
 
       refreshTimerRef.current = setTimeout(() => {
+        dashboardOverviewCache = null
         loadOverview()
       }, 250)
     }
@@ -331,41 +484,13 @@ export default function AdminDashboard() {
             `Booking approved, but the email could not be delivered to ${result?.email?.recipient || 'the client'}.`
         )
       }
+      dashboardOverviewCache = null
       loadOverview()
     } catch (e) {
       setActionError(e?.message || 'Failed to update booking request.')
     } finally {
       setActioningId('')
     }
-  }
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="h-10 w-64 animate-pulse rounded-full bg-white/10" />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl border border-white/10 bg-white/5" />
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (loadError) {
-    return (
-      <div className="rounded-2xl border border-cyan-400/25 bg-cyan-950/20 px-6 py-8">
-        <h1 className="text-2xl font-semibold text-cyan-100">Could not load manager overview</h1>
-        <p className="mt-3 text-sm text-cyan-50/80">{loadError}</p>
-        <button
-          type="button"
-          onClick={() => loadOverview()}
-          className="mt-6 rounded-full border border-[#00E5FF]/40 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#67E8F9] transition hover:bg-[#00E5FF]/10"
-        >
-          Try again
-        </button>
-      </div>
-    )
   }
 
   return (
@@ -387,23 +512,36 @@ export default function AdminDashboard() {
       </header>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {[
-          { label: 'Pending inquiries', value: stats.pendingInquiries, icon: FileText },
-          { label: 'Quoted awaiting response', value: stats.quotedAwaitingClient, icon: Activity },
-          { label: 'Deposit pending review', value: stats.depositPendingReview, icon: Activity },
-          { label: 'Upcoming appointments', value: stats.upcomingAppointments, icon: CalendarDays },
-          { label: 'Deposit-paid transactions', value: stats.depositPaidTransactions, icon: Activity },
-          { label: 'Active artists', value: stats.activeArtists, icon: Users },
-        ].map((item) => (
-          <article key={item.label} className="ink-panel rounded-[24px] p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs uppercase tracking-[0.12em] text-[#D4E8F4]/68">{item.label}</p>
-              <item.icon className="h-4 w-4 text-[#67E8F9]" />
-            </div>
-            <p className="mt-4 text-3xl font-semibold text-white">{item.value}</p>
-          </article>
-        ))}
+        {statsLoading
+          ? [1, 2, 3, 4, 5, 6].map((item) => (
+              <div
+                key={item}
+                className="h-28 animate-pulse rounded-[24px] border border-white/10 bg-white/5"
+              />
+            ))
+          : [
+              { label: 'Pending inquiries', value: stats.pendingInquiries, icon: FileText },
+              { label: 'Quoted awaiting response', value: stats.quotedAwaitingClient, icon: Activity },
+              { label: 'Deposit pending review', value: stats.depositPendingReview, icon: Activity },
+              { label: 'Upcoming appointments', value: stats.upcomingAppointments, icon: CalendarDays },
+              { label: 'Deposit-paid transactions', value: stats.depositPaidTransactions, icon: Activity },
+              { label: 'Active artists', value: stats.activeArtists, icon: Users },
+            ].map((item) => (
+              <article key={item.label} className="ink-panel rounded-[24px] p-5">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs uppercase tracking-[0.12em] text-[#D4E8F4]/68">{item.label}</p>
+                  <item.icon className="h-4 w-4 text-[#67E8F9]" />
+                </div>
+                <p className="mt-4 text-3xl font-semibold text-white">{item.value}</p>
+              </article>
+            ))}
       </section>
+
+      {statsError ? (
+        <div className="rounded-2xl border border-cyan-400/25 bg-cyan-950/20 px-5 py-4 text-sm text-cyan-50/85">
+          {statsError}
+        </div>
+      ) : null}
 
       <section className="grid gap-6 xl:grid-cols-2">
         <div className="ink-panel ink-panel-accent rounded-[28px] p-6">
@@ -414,7 +552,18 @@ export default function AdminDashboard() {
             </Link>
           </div>
 
-          {bookingRequests.length === 0 ? (
+          {bookingRequestsLoading ? (
+            <div className="space-y-4">
+              {[1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-40 animate-pulse rounded-2xl border border-[#8FC9E6]/10 bg-white/[0.04]"
+                />
+              ))}
+            </div>
+          ) : bookingRequestsError ? (
+            <p className="text-sm text-white/60">{bookingRequestsError}</p>
+          ) : bookingRequests.length === 0 ? (
             <p className="text-sm text-white/60">No pending booking requests.</p>
           ) : (
             <ul className="space-y-4">
@@ -533,7 +682,18 @@ export default function AdminDashboard() {
               Manage
             </Link>
           </div>
-          {recentAppointments.length === 0 ? (
+          {appointmentsLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((item) => (
+                <div
+                  key={item}
+                  className="h-20 animate-pulse rounded-2xl border border-[#8FC9E6]/10 bg-white/[0.04]"
+                />
+              ))}
+            </div>
+          ) : appointmentsError ? (
+            <p className="text-sm text-white/60">{appointmentsError}</p>
+          ) : recentAppointments.length === 0 ? (
             <p className="text-sm text-white/60">No appointments scheduled.</p>
           ) : (
             <ul className="space-y-3">
