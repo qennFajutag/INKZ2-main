@@ -1,7 +1,6 @@
 import React from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
-  AlertCircle,
   Briefcase,
   CalendarDays,
   Check,
@@ -23,8 +22,8 @@ import { useAuthContext } from '@context/AuthContext'
 import { useInquiry } from '@hooks/booking/useQuote'
 import { getArtists } from '@services/supabase/artists.service'
 import {
-  getTattooRecommendations,
   groupRecommendationsByCategory,
+  subscribeToTattooRecommendations,
 } from '@services/supabase/tattooRecommendations.service'
 import { ROUTES } from '@utils/constants'
 import { withStorageImageWidth } from '@utils/artistImages'
@@ -201,7 +200,7 @@ const RecommendationCard = React.memo(function RecommendationCard({
       onClick={() => onSelect(style)}
       onMouseEnter={() => onHoverStart(style.id)}
       onMouseLeave={onHoverEnd}
-      className={`group relative overflow-hidden border transition ${
+      className={`group relative block w-full overflow-hidden border transition ${
         isSelected
           ? 'border-cyan-400/35 shadow-[0_0_20px_rgba(34,211,238,0.1)]'
           : 'border-white/10 hover:border-cyan-400/20'
@@ -354,21 +353,14 @@ export default function SubmitInquiryPage() {
   }, [artistId]) // ← intentionally omit selectedArtistId to prevent infinite loop
 
   React.useEffect(() => {
-    let cancelled = false
-
-    getTattooRecommendations()
-      .then((data) => {
-        if (cancelled) return
+    return subscribeToTattooRecommendations(
+      (data) => {
         setRecommendationsByCategory(groupRecommendationsByCategory(data))
-      })
-      .catch(() => {
-        if (cancelled) return
-        setRecommendationsByCategory({})
-      })
-
-    return () => {
-      cancelled = true
-    }
+      },
+      () => {
+        setRecommendationsByCategory(groupRecommendationsByCategory([]))
+      }
+    )
   }, [])
 
   const selectedArtist = React.useMemo(
@@ -388,15 +380,6 @@ export default function SubmitInquiryPage() {
     () => SIZE_OPTIONS.find((size) => size.id === previewMetrics?.detectedSizeId) || null,
     [previewMetrics]
   )
-  const referenceEstimate = React.useMemo(() => {
-    if (previewMetrics?.estimatedPrice) {
-      return Math.round(previewMetrics.estimatedPrice)
-    }
-
-    const previewWidth = selectedSize.targetInches
-    const previewHeight = selectedSize.targetInches * 0.65
-    return Math.round(previewWidth * previewHeight * BASE_RATE_PER_SQUARE_INCH)
-  }, [previewMetrics, selectedSize])
   const scheduleEntries = React.useMemo(
     () => normalizeSchedule(selectedArtist?.schedule),
     [selectedArtist]
@@ -556,9 +539,6 @@ export default function SubmitInquiryPage() {
       form.designDescription.trim() || `${selectedStyleLabel} tattoo request`,
       `Style: ${selectedStyleLabel}`,
       `Size: ${sizeSummary}`,
-      previewMetrics
-        ? `Estimated reference price: $${Math.round(previewMetrics.estimatedPrice).toLocaleString()}`
-        : `Estimated reference price: $${referenceEstimate.toLocaleString()}`,
       `Preferred artist: ${selectedArtist?.name || 'Not specified'}`,
       `Preferred date: ${form.date || 'Not set'}`,
       `Preferred time: ${form.time || 'Not set'}`,
@@ -965,16 +945,6 @@ export default function SubmitInquiryPage() {
                     <h2 className="text-2xl font-semibold uppercase text-white sm:text-3xl xl:text-4xl">Payment Method</h2>
                   <p className="mt-4 text-lg text-white/45">A booking deposit secures your appointment slot.</p>
 
-                  <div className="mt-8 border border-cyan-400/18 bg-[#0b141c] px-5 py-5">
-                    <div className="flex items-center gap-4 text-white/85">
-                      <AlertCircle className="h-5 w-5 text-cyan-300" />
-                      <p className="text-lg">
-                        A minimum deposit of <span className="text-cyan-300">${selectedSize.deposit}</span> is
-                        required to confirm your booking.
-                      </p>
-                    </div>
-                  </div>
-
                   <div className="mt-10">
                     <p className="mb-4 text-xs uppercase tracking-[0.3em] text-white/35">Select Method</p>
                     <div className="space-y-4">
@@ -1051,7 +1021,6 @@ export default function SubmitInquiryPage() {
                       ['Timeline', form.preferredTimeline || 'Not set'],
                       ['References', previewImage ? '1 preview image' : '0 image(s)'],
                       ['Payment', PAYMENT_OPTIONS.find((option) => option.id === paymentMethod)?.label || 'Not selected'],
-                      ['Estimated Price', formatCurrency(referenceEstimate)],
                     ].map(([label, value]) => (
                       <div key={label} className="border border-cyan-400/8 bg-[#0f141c] px-6 py-5">
                         <p className="text-xs uppercase tracking-[0.3em] text-cyan-300">{label}</p>
@@ -1110,8 +1079,6 @@ export default function SubmitInquiryPage() {
                 ['Artist', selectedArtist?.name || '—'],
                 ['Date', form.date || '—'],
                 ['Time', form.time || '—'],
-                ['Estimated Price', formatCurrency(referenceEstimate)],
-                ['Deposit Paid', `$${selectedSize.deposit}`],
               ].map(([label, value]) => (
                 <div key={label} className="min-w-[145px] rounded-2xl border border-cyan-400/8 bg-[#0f141c] px-6 py-5 text-left">
                   <p className="text-xs uppercase tracking-[0.3em] text-cyan-300">{label}</p>

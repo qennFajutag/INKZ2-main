@@ -26,6 +26,65 @@ export async function getTattooRecommendations() {
   return data || []
 }
 
+export function subscribeToTattooRecommendations(onChange, onError) {
+  let isActive = true
+  let refreshInFlight = false
+  let refreshQueued = false
+
+  const refreshRecommendations = async () => {
+    if (!isActive) return
+
+    if (refreshInFlight) {
+      refreshQueued = true
+      return
+    }
+
+    refreshInFlight = true
+
+    try {
+      const data = await getTattooRecommendations()
+      if (isActive) {
+        onChange?.(data)
+      }
+    } catch (error) {
+      if (isActive) {
+        onError?.(error)
+      }
+    } finally {
+      refreshInFlight = false
+
+      if (refreshQueued) {
+        refreshQueued = false
+        void refreshRecommendations()
+      }
+    }
+  }
+
+  const channel = supabase
+    .channel('tattoo-recommendations-sync')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'tattoo_recommendations' },
+      () => {
+        void refreshRecommendations()
+      }
+    )
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        void refreshRecommendations()
+      }
+
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        onError?.(new Error(`Tattoo recommendations realtime subscription failed: ${status}`))
+      }
+    })
+
+  return () => {
+    isActive = false
+    supabase.removeChannel(channel)
+  }
+}
+
 export async function createTattooRecommendation(payload) {
   const { data, error } = await supabase
     .from('tattoo_recommendations')
