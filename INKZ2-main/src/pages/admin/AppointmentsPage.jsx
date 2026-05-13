@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import supabase from '@services/supabase'
+import { getAllAppointments } from '@services/supabase/appointments.service'
 import { ROUTES } from '@utils/constants'
 import { withStorageImageWidth } from '@utils/artistImages'
 
@@ -13,21 +13,10 @@ export default function AppointmentsPage() {
     let cancelled = false
     setLoading(true)
     setError('')
-    supabase
-      .from('appointments')
-      .select(
-        'id, date, time, status, notes, finished_image_url, clients(name, email), artists(name), quotes(reference_image_url, design_description, placement, size)'
-      )
-      .order('date', { ascending: true })
-      .limit(100)
-      .then(({ data, error: queryError }) => {
+    getAllAppointments()
+      .then((data) => {
         if (cancelled) return
-        if (queryError) {
-          setRows([])
-          setError(queryError.message || 'Failed to load booking history.')
-          return
-        }
-        setRows(data || [])
+        setRows((data || []).slice(0, 100))
       })
       .catch((e) => {
         if (cancelled) return

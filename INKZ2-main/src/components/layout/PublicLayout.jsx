@@ -13,7 +13,7 @@ export default function PublicLayout({ children }) {
   return (
     <div className="min-h-screen text-[#F5F5F5]">
       <header className="ink-header-surface sticky top-0 z-50 border-b border-[#8FC9E6]/10">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="flex w-full items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8">
           <Link to={ROUTES.HOME} className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#00E5FF]/40 bg-[#101923] shadow-[0_0_28px_rgba(0,229,255,0.14)]">
               <span className="text-lg font-semibold tracking-[0.2em] text-[#F5F5F5]">I</span>
@@ -56,7 +56,7 @@ export default function PublicLayout({ children }) {
       <main className="flex-1">{children}</main>
 
       <footer className="border-t border-[#8FC9E6]/10 bg-[#070B12]/92">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_0.8fr_0.8fr] lg:px-8">
+        <div className="grid w-full gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_0.8fr_0.8fr] lg:px-8">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.34em] text-[#67E8F9]">
               Futuristic Booking System

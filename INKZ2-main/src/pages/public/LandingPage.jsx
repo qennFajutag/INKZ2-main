@@ -19,12 +19,6 @@ const HERO_IMAGE_URL = '/hero-tattoo-artist.jpg'
 const HERO_IMAGE_FALLBACK_URL =
   'https://images.unsplash.com/photo-1542728928-1413d1894ed1?auto=format&fit=crop&w=1200&q=80'
 
-const studioCards = [
-  { label: 'Pending Quotes', value: '18', detail: 'Queued for manager review' },
-  { label: 'Active Artists', value: '07', detail: 'Real-time availability' },
-  { label: 'Upcoming Sessions', value: '26', detail: 'Scheduled this week' },
-]
-
 const bookingSteps = [
   {
     icon: CalendarDays,
@@ -104,7 +98,7 @@ export default function LandingPage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(0,229,255,0.18),transparent_28%),linear-gradient(180deg,rgba(7,11,18,0.22),rgba(7,11,18,0.92))]"
         />
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:px-8 lg:py-24">
+        <div className="grid w-full gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:px-8 lg:py-24">
           <div className="relative z-10 flex flex-col justify-center">
             <p className="text-xs font-semibold uppercase tracking-[0.36em] text-[#67E8F9]">
               Premium Tattoo Studio Platform
@@ -134,16 +128,6 @@ export default function LandingPage() {
                 </button>
               ))}
             </div>
-
-            <div className="mt-12 grid gap-4 sm:grid-cols-3">
-              {studioCards.map((card) => (
-                <article key={card.label} className="ink-panel rounded-[24px] p-5">
-                  <p className="text-xs uppercase tracking-[0.22em] text-white/45">{card.label}</p>
-                  <p className="mt-4 text-4xl font-semibold text-white">{card.value}</p>
-                  <p className="mt-2 text-sm text-[#C9DCEA]/58">{card.detail}</p>
-                </article>
-              ))}
-            </div>
           </div>
 
           <div className="relative z-10">
@@ -169,47 +153,13 @@ export default function LandingPage() {
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,18,0.08),rgba(7,11,18,0.86))]"
                 />
-                <div className="absolute inset-x-0 bottom-0 grid gap-4 p-5 md:grid-cols-2">
-                  <div className="rounded-[22px] border border-[#8FC9E6]/12 bg-[#070B12]/72 p-4 backdrop-blur-xl">
-                    <p className="text-xs uppercase tracking-[0.24em] text-[#67E8F9]">Booking Workspace</p>
-                    <div className="mt-4 space-y-3">
-                      <div className="rounded-2xl border border-[#8FC9E6]/10 bg-[#101923] px-4 py-3 text-sm text-[#D4E8F4]/72">
-                        Artist cards, appointment forms, and live schedule blocks
-                      </div>
-                      <div className="rounded-2xl border border-[#8FC9E6]/10 bg-[#101923] px-4 py-3 text-sm text-[#D4E8F4]/72">
-                        Tattoo preview, quote submission, and client booking review
-                      </div>
-                      <div className="rounded-2xl border border-[#00E5FF]/32 bg-[#00E5FF]/10 px-4 py-3 text-sm text-white">
-                        Deposit state, approval workflow, and session tracking
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[22px] border border-[#8FC9E6]/12 bg-[#070B12]/72 p-4 backdrop-blur-xl">
-                    <p className="text-xs uppercase tracking-[0.24em] text-[#67E8F9]">Manager Overview</p>
-                    <div className="mt-4 space-y-3 text-sm text-[#D4E8F4]/72">
-                      <div className="flex items-center justify-between rounded-2xl border border-[#8FC9E6]/10 bg-[#101923] px-4 py-3">
-                        <span>Pending requests</span>
-                        <span className="text-white">12</span>
-                      </div>
-                      <div className="flex items-center justify-between rounded-2xl border border-[#8FC9E6]/10 bg-[#101923] px-4 py-3">
-                        <span>Upcoming sessions</span>
-                        <span className="text-white">08</span>
-                      </div>
-                      <div className="flex items-center justify-between rounded-2xl border border-[#00E5FF]/32 bg-[#00E5FF]/10 px-4 py-3 text-white">
-                        <span>Transactions requiring review</span>
-                        <span>05</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <section className="w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
         <div className="grid gap-6 lg:grid-cols-3">
           {bookingSteps.map((item) => (
             <article key={item.title} className="ink-panel rounded-[28px] p-6">
@@ -223,7 +173,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <section className="w-full px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.34em] text-[#67E8F9]">
@@ -305,7 +255,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
+      <section className="w-full px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
         <div className="ink-panel ink-panel-accent rounded-[32px] p-6 sm:p-8">
           <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr]">
             <div>

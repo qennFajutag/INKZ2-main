@@ -291,18 +291,34 @@ export async function createAppointmentAfterAcceptedQuoteAndDeposit({
 
 // ─── Get All Appointments (Manager) ──────────────────────────────────────────
 export async function getAllAppointments(filters = {}) {
-  let query = supabase
-    .from('appointments')
-    .select(MANAGER_APPOINTMENT_SELECT)
-    .order('date', { ascending: true })
+  const applyFilters = (query) => {
+    let nextQuery = query.order('date', { ascending: true })
 
-  if (filters.status) query = query.eq('status', filters.status)
-  if (filters.artist_id) query = query.eq('artist_id', filters.artist_id)
-  if (filters.date) query = query.eq('date', filters.date)
+    if (filters.status) nextQuery = nextQuery.eq('status', filters.status)
+    if (filters.artist_id) nextQuery = nextQuery.eq('artist_id', filters.artist_id)
+    if (filters.date) nextQuery = nextQuery.eq('date', filters.date)
 
-  const { data, error } = await query
+    return nextQuery
+  }
+
+  const { data, error } = await runAppointmentsQuery({
+    buildPrimary: () =>
+      applyFilters(
+        supabase
+          .from('appointments')
+          .select(MANAGER_APPOINTMENT_SELECT_WITH_FINISHED)
+      ),
+    buildFallback: () =>
+      applyFilters(
+        supabase
+          .from('appointments')
+          .select(MANAGER_APPOINTMENT_SELECT)
+      ),
+    mapFallback: (row) => ({ ...row, finished_image_url: null }),
+  })
+
   if (error) throw error
-  return data
+  return data || []
 }
 
 export async function getManagerAppointmentById(appointmentId) {
